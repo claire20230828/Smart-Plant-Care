@@ -45,6 +45,7 @@ function AddPlantModal({ open, editingPlant, onClose, onSaved }: AddPlantModalPr
   const [wateringDays, setWateringDays] = useState(7);
   const [lightNeeds, setLightNeeds] = useState(DEFAULT_LIGHTING);
   const [harvestDaysRaw, setHarvestDaysRaw] = useState("");
+  const [fertilizingDaysRaw, setFertilizingDaysRaw] = useState("");
   const [petFriendly, setPetFriendly] = useState(false);
   const [notes, setNotes] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -66,6 +67,11 @@ function AddPlantModal({ open, editingPlant, onClose, onSaved }: AddPlantModalPr
           ? ""
           : String(editingPlant.harvest_frequency_days),
       );
+      setFertilizingDaysRaw(
+        editingPlant.fertilizing_frequency_days == null
+          ? ""
+          : String(editingPlant.fertilizing_frequency_days),
+      );
       setPetFriendly(editingPlant.pet_friendly);
       setNotes(editingPlant.notes ?? "");
     } else {
@@ -74,6 +80,7 @@ function AddPlantModal({ open, editingPlant, onClose, onSaved }: AddPlantModalPr
       setWateringDays(7);
       setLightNeeds(DEFAULT_LIGHTING);
       setHarvestDaysRaw("");
+      setFertilizingDaysRaw("");
       setPetFriendly(false);
       setNotes("");
     }
@@ -111,11 +118,22 @@ function AddPlantModal({ open, editingPlant, onClose, onSaved }: AddPlantModalPr
     let harvest_frequency_days: number | null = null;
     if (harvestParsed !== "") {
       const n = Number(harvestParsed);
-      if (!Number.isFinite(n) || n < 0) {
-        setSubmitError("Harvest frequency must be a non-negative number or left blank.");
+      if (!Number.isFinite(n) || n < 1) {
+        setSubmitError("Harvest frequency must be at least 1 day, or left blank.");
         return;
       }
-      harvest_frequency_days = n;
+      harvest_frequency_days = Math.floor(n);
+    }
+
+    const fertilizingParsed = fertilizingDaysRaw.trim();
+    let fertilizing_frequency_days: number | null = null;
+    if (fertilizingParsed !== "") {
+      const n = Number(fertilizingParsed);
+      if (!Number.isFinite(n) || n < 1) {
+        setSubmitError("Fertilizing frequency must be at least 1 day, or left blank.");
+        return;
+      }
+      fertilizing_frequency_days = Math.floor(n);
     }
 
     const body: PlantCreateBody = {
@@ -125,6 +143,7 @@ function AddPlantModal({ open, editingPlant, onClose, onSaved }: AddPlantModalPr
       lighting: lightNeeds,
       watering_frequency_days: wateringDays,
       harvest_frequency_days,
+      fertilizing_frequency_days,
       notes: notes.trim() === "" ? null : notes.trim(),
     };
 
@@ -255,16 +274,28 @@ function AddPlantModal({ open, editingPlant, onClose, onSaved }: AddPlantModalPr
               </label>
             </div>
 
-            <label>
-              Harvest Frequency (days, optional)
-              <input
-                type="number"
-                min={0}
-                placeholder="Leave blank if not applicable"
-                value={harvestDaysRaw}
-                onChange={(ev) => setHarvestDaysRaw(ev.target.value)}
-              />
-            </label>
+            <div className="form-row">
+              <label>
+                Harvest (days, optional)
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Blank if none"
+                  value={harvestDaysRaw}
+                  onChange={(ev) => setHarvestDaysRaw(ev.target.value)}
+                />
+              </label>
+              <label>
+                Fertilizing (days, optional)
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Blank if none"
+                  value={fertilizingDaysRaw}
+                  onChange={(ev) => setFertilizingDaysRaw(ev.target.value)}
+                />
+              </label>
+            </div>
 
             <div className="pet-card pet-card-compact">
               <strong>Pet Friendly</strong>

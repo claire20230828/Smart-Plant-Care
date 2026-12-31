@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import AddPlantModal from "../components/AddPlantModal";
+import ReportIssueModal from "../components/ReportIssueModal";
 import { fetchPlants, deletePlant, type Plant } from "../api/plants";
 
 function tagsForPlant(plant: Plant): string[] {
   const tags = [plant.lighting];
   if (plant.harvest_frequency_days != null) {
     tags.push("Harvest");
+  }
+  if (plant.fertilizing_frequency_days != null) {
+    tags.push("Fertilize");
   }
   return tags;
 }
@@ -23,6 +27,7 @@ function MyPlantsPage() {
   const [plants, setPlants] = useState<Plant[]>([]);
   const [addPlantModalOpen, setAddPlantModalOpen] = useState(false);
   const [editingPlant, setEditingPlant] = useState<Plant | null>(null);
+  const [reportingPlant, setReportingPlant] = useState<Plant | null>(null);
 
   const todayLabel = useMemo(
     () =>
@@ -121,7 +126,10 @@ function MyPlantsPage() {
                       💧
                     </span>
                     <span className="care-label-text">Watering</span>
-                    <span className="care-value">Every {plant.watering_frequency_days} days</span>
+                    <span className="care-value">
+                      Every {plant.watering_frequency_days}{" "}
+                      {plant.watering_frequency_days === 1 ? "day" : "days"}
+                    </span>
                   </div>
                   {plant.harvest_frequency_days != null ? (
                     <div className="care-row">
@@ -130,13 +138,30 @@ function MyPlantsPage() {
                       </span>
                       <span className="care-label-text">Harvest</span>
                       <span className="care-value">
-                        Every {plant.harvest_frequency_days} days
+                        Every {plant.harvest_frequency_days}{" "}
+                        {plant.harvest_frequency_days === 1 ? "day" : "days"}
+                      </span>
+                    </div>
+                  ) : null}
+                  {plant.fertilizing_frequency_days != null ? (
+                    <div className="care-row">
+                      <span className="care-label" aria-hidden>
+                        🌱
+                      </span>
+                      <span className="care-label-text">Fertilizing</span>
+                      <span className="care-value">
+                        Every {plant.fertilizing_frequency_days}{" "}
+                        {plant.fertilizing_frequency_days === 1 ? "day" : "days"}
                       </span>
                     </div>
                   ) : null}
                 </div>
                 <div className="plant-card-actions">
-                  <button type="button" className="plant-card-report">
+                  <button
+                    type="button"
+                    className="plant-card-report"
+                    onClick={() => setReportingPlant(plant)}
+                  >
                     <span aria-hidden>👁</span> Report Issue
                   </button>
                   <button
@@ -179,6 +204,7 @@ function MyPlantsPage() {
         onClose={hideAddPlantModal}
         onSaved={refreshPlants}
       />
+      <ReportIssueModal plant={reportingPlant} onClose={() => setReportingPlant(null)} />
     </>
   );
 }

@@ -8,11 +8,16 @@ export type Plant = {
   lighting: string;
   watering_frequency_days: number;
   harvest_frequency_days: number | null;
+  fertilizing_frequency_days: number | null;
   notes?: string | null;
   /** ISO date YYYY-MM-DD — day the plant was added */
   created_at: string;
   /** ISO date YYYY-MM-DD — last time watering was confirmed */
   last_watered_at: string;
+  /** ISO date YYYY-MM-DD — last confirmed harvest, if the plant is harvested */
+  last_harvested_at: string | null;
+  /** ISO date YYYY-MM-DD — last confirmed fertilizing, if a schedule is set */
+  last_fertilized_at: string | null;
 };
 
 export type PlantCreateBody = {
@@ -22,6 +27,7 @@ export type PlantCreateBody = {
   lighting: string;
   watering_frequency_days: number;
   harvest_frequency_days: number | null;
+  fertilizing_frequency_days: number | null;
   notes: string | null;
 };
 
@@ -71,7 +77,19 @@ export async function deletePlant(id: number): Promise<void> {
 }
 
 export async function recordWatering(plantId: number): Promise<Plant> {
-  const response = await fetch(`${API_BASE}/plants/${plantId}/record-watering`, {
+  return postCareAction(plantId, "record-watering");
+}
+
+export async function recordHarvest(plantId: number): Promise<Plant> {
+  return postCareAction(plantId, "record-harvest");
+}
+
+export async function recordFertilizing(plantId: number): Promise<Plant> {
+  return postCareAction(plantId, "record-fertilizing");
+}
+
+async function postCareAction(plantId: number, action: string): Promise<Plant> {
+  const response = await fetch(`${API_BASE}/plants/${plantId}/${action}`, {
     method: "POST",
   });
   if (!response.ok) {
